@@ -1,0 +1,37 @@
+resources:
+  jobs:
+    breweries_job:
+      name: breweries_job
+      schedule:
+        quartz_cron_expression: 10 0 6 * * ?
+        timezone_id: America/Sao_Paulo
+        pause_status: UNPAUSED
+      tasks:
+        - task_key: Bronze
+          notebook_task:
+            notebook_path: /Repos/tleao01@gmail.com/bees/bronze/getOpenBrewery_list
+            source: WORKSPACE
+          max_retries: 2
+          min_retry_interval_millis: 300000
+          disable_auto_optimization: true
+          timeout_seconds: 3600
+          health:
+            rules:
+              - metric: RUN_DURATION_SECONDS
+                op: GREATER_THAN
+                value: 1800
+        - task_key: Silver
+          depends_on:
+            - task_key: Bronze
+          notebook_task:
+            notebook_path: /Repos/tleao01@gmail.com/bees/silver/breweries
+            source: WORKSPACE
+        - task_key: Gold
+          depends_on:
+            - task_key: Silver
+          notebook_task:
+            notebook_path: /Repos/tleao01@gmail.com/bees/gold/view_agg_brieweries_qty
+            source: WORKSPACE
+      queue:
+        enabled: true
+      performance_target: PERFORMANCE_OPTIMIZED
